@@ -220,7 +220,7 @@
             paths.push({
                 d: `M ${cx} ${cy + stemHeight} Q ${cx + curve} ${cy + stemHeight/2} ${cx} ${cy}`,
                 type: 'stem',
-                duration: 1500
+                duration: 400
             });
 
             // Hojas (Leaves)
@@ -228,12 +228,12 @@
             paths.push({
                 d: `M ${cx} ${leafY} Q ${cx - 60*scale} ${leafY - 20*scale} ${cx - 80*scale} ${leafY - 60*scale} Q ${cx - 30*scale} ${leafY - 50*scale} ${cx} ${leafY - 20*scale}`,
                 type: 'leaf',
-                duration: 800
+                duration: 200
             });
             paths.push({
                 d: `M ${cx} ${leafY + 40*scale} Q ${cx + 70*scale} ${leafY + 10*scale} ${cx + 90*scale} ${leafY - 40*scale} Q ${cx + 40*scale} ${leafY - 30*scale} ${cx} ${leafY}`,
                 type: 'leaf',
-                duration: 800
+                duration: 200
             });
 
             // Pétalos (Dahlia layers)
@@ -260,7 +260,7 @@
                         d: d,
                         transform: `translate(${cx}, ${cy}) rotate(${angle})`,
                         type: 'petal',
-                        duration: 150 + Math.random() * 100 // Ligeras variaciones
+                        duration: 15 + Math.random() * 20 // Ligeras variaciones (mucho más rápido)
                     });
                 }
             }
@@ -273,7 +273,7 @@
                     d: `M 0 0 Q ${2*scale} ${-r} 0 ${-r*1.2}`,
                     transform: `translate(${cx}, ${cy}) rotate(${angle})`,
                     type: 'center',
-                    duration: 50
+                    duration: 10
                 });
             }
 
@@ -348,8 +348,8 @@
         async function drawComposition(paths) {
             for (let i = 0; i < paths.length; i++) {
                 await drawPath(paths[i]);
-                // Pequeña pausa aleatoria para simular el levantamiento del lápiz
-                if(i % 5 === 0) await new Promise(r => setTimeout(r, Math.random() * 20));
+                // Pausa ultra corta para que sea súper dinámico y fluido
+                if(i % 5 === 0) await new Promise(r => setTimeout(r, Math.random() * 5));
             }
         }
 
@@ -448,7 +448,7 @@
             pencil.style.opacity = 0;
             
             STATE.phase = 'ILLUMINATING';
-            await new Promise(r => setTimeout(r, 1000));
+            await new Promise(r => setTimeout(r, 400));
             app.classList.add('scene-illuminated');
 
             STATE.phase = 'TEXT';
@@ -473,7 +473,7 @@
                     let start = null;
                     function step(timestamp) {
                         if(!start) { start = timestamp; pencil.style.opacity = 1; }
-                        const progress = Math.min((timestamp - start) / 2000, 1);
+                        const progress = Math.min((timestamp - start) / 800, 1);
                         const eased = easeOutSine(progress);
                         underline.style.strokeDashoffset = len - (len * eased);
                         

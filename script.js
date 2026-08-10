@@ -1,85 +1,67 @@
 document.addEventListener('DOMContentLoaded', () => {
-    // Generar la primera flor en el centro rápidamente
-    spawnSVGflower(50, 50, 0);
-    
-    // Luego generar más flores alrededor
-    setInterval(() => {
-        const x = Math.random() * 80 + 10;
-        const y = Math.random() * 80 + 10;
-        spawnSVGflower(x, y, 0);
-    }, 4000);
-});
-
-function spawnSVGflower(xPercent, yPercent, initialDelay) {
-    const container = document.getElementById('container');
-    
-    // Crear el elemento SVG
-    const svgNS = "http://www.w3.org/2000/svg";
-    const svg = document.createElementNS(svgNS, "svg");
-    svg.setAttribute("class", "svg-flower");
-    // viewBox suficientemente grande
-    svg.setAttribute("viewBox", "-150 -150 300 300");
-    
-    svg.style.left = `${xPercent}%`;
-    svg.style.top = `${yPercent}%`;
-    
-    // Colores de "lápiz" o neón brillante
-    const palettes = [
-        '#ffb6c1', // Rosa claro
-        '#ff69b4', // Hot pink
-        '#dda0dd', // Plum
-        '#f0e68c', // Khaki/Dorado
-        '#ffffff'  // Blanco puro
-    ];
-    const pencilColor = palettes[Math.floor(Math.random() * palettes.length)];
-    
-    const numPetals = 60; // Cantidad de trazos
-    const goldenAngle = 137.5;
-    
-    for (let i = 0; i < numPetals; i++) {
-        const path = document.createElementNS(svgNS, "path");
-        const angle = i * goldenAngle;
-        // El radio va creciendo para formar las capas de la dalia
-        const r = 20 + (i * 2); 
-        
-        // Curva bezier para simular el trazo de un pétalo
-        // M: inicio (centro), C: curva de ida y vuelta
-        // Usamos variables matemáticas para curvarlo
-        const cx1 = 15;
-        const cy1 = -r * 0.4;
-        const cx2 = 20;
-        const cy2 = -r * 0.8;
-        
-        const d = `M 0 0 C ${cx1} ${cy1}, ${cx2} ${cy2}, 0 ${-r} C ${-cx2} ${cy2}, ${-cx1} ${cy1}, 0 0`;
-        
-        path.setAttribute("d", d);
-        path.setAttribute("class", "pencil-petal");
-        path.style.setProperty('--pencil-color', pencilColor);
-        
-        // Rotamos el pétalo
-        path.setAttribute("transform", `rotate(${angle})`);
-        
-        // Configuramos la animación en base a la longitud del trazo
-        // Como no podemos obtener getTotalLength() antes de agregarlo al DOM,
-        // lo aproximamos matemáticamente o lo calculamos tras montarlo.
-        // Aproximación del largo del pétalo (es ida y vuelta más curvas, aprox 2.5 * r)
-        const pathLength = r * 2.5; 
-        
-        path.style.setProperty('--path-length', pathLength);
-        
-        // El retraso hace que se dibuje desde el centro hacia afuera, como un espiral
-        const delay = initialDelay + (i * 0.05); // 50ms entre cada pétalo
-        path.style.setProperty('--delay', `${delay}s`);
-        
-        svg.appendChild(path);
+    // Generate initial flowers
+    for(let i = 0; i < 4; i++) {
+        setTimeout(() => growFlower(), i * 800);
     }
     
-    container.appendChild(svg);
+    // Continue growing flowers periodically
+    setInterval(growFlower, 2500);
+});
+
+function growFlower() {
+    const container = document.getElementById('container');
     
-    // Eliminar la flor después de mucho tiempo para no trabar el celular
+    // Create plant wrapper
+    const plant = document.createElement('div');
+    plant.classList.add('plant');
+    
+    // Random position on the ground (X axis)
+    const xPos = Math.random() * 90 + 5; // 5% to 95%
+    plant.style.left = `${xPos}%`;
+    
+    // Random height for the stem (between 40vh and 70vh)
+    const stemHeight = Math.random() * 30 + 40; 
+    
+    // SVG for the stem
+    const svgNS = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(svgNS, "svg");
+    svg.classList.add('stem-svg');
+    // viewBox based on height to allow a curve
+    svg.setAttribute("viewBox", `0 0 100 ${stemHeight * 10}`);
+    svg.style.height = `${stemHeight}vh`;
+    
+    const path = document.createElementNS(svgNS, "path");
+    // Draw from bottom to top with a slight curve
+    // M 50, bottom -> Q curve_x, middle -> 50, top
+    const bottomY = stemHeight * 10;
+    const curveX = Math.random() > 0.5 ? 20 : 80; // Curve left or right
+    
+    const d = `M 50 ${bottomY} Q ${curveX} ${bottomY/2} 50 0`;
+    path.setAttribute("d", d);
+    path.classList.add('stem-path');
+    
+    // Approximate length for animation
+    const pathLength = bottomY * 1.2;
+    path.style.setProperty('--path-length', pathLength);
+    
+    svg.appendChild(path);
+    
+    // Flower Image
+    const flowerImg = document.createElement('img');
+    flowerImg.src = 'flower.png';
+    flowerImg.classList.add('flower-head');
+    flowerImg.style.bottom = `${stemHeight}vh`; // Place at the top of the stem
+    
+    // Slight random rotation for variety
+    const rotation = Math.random() * 360;
+    flowerImg.style.setProperty('--rot', `${rotation}deg`);
+    
+    plant.appendChild(svg);
+    plant.appendChild(flowerImg);
+    container.appendChild(plant);
+    
+    // Cleanup after a long time
     setTimeout(() => {
-        if(svg.parentNode) {
-            svg.remove();
-        }
-    }, 20000); // 20 segundos de vida
+        if(plant.parentNode) plant.remove();
+    }, 25000);
 }
