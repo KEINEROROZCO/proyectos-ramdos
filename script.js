@@ -3,16 +3,16 @@ document.addEventListener('DOMContentLoaded', () => {
     createParticles();
     
     // Create Dahlias periodically
-    setInterval(spawnDahlia, 1500);
+    setInterval(spawnDahlia, 3000);
     // Initial spawns
-    for(let i=0; i<3; i++) {
+    for(let i=0; i<2; i++) {
         setTimeout(spawnDahlia, i * 500);
     }
 });
 
 function createStars() {
     const starsContainer = document.getElementById('stars');
-    const numStars = 150;
+    const numStars = 50; // Optimized for mobile
     
     for (let i = 0; i < numStars; i++) {
         const star = document.createElement('div');
@@ -38,7 +38,7 @@ function createStars() {
 
 function createParticles() {
     const container = document.getElementById('container');
-    const numParticles = 30;
+    const numParticles = 10; // Optimized for mobile
     
     for(let i = 0; i < numParticles; i++) {
         const particle = document.createElement('div');
@@ -80,7 +80,7 @@ function spawnDahlia() {
     const palette = palettes[Math.floor(Math.random() * palettes.length)];
     
     // Generate petals using golden angle
-    const numPetals = 80;
+    const numPetals = 35; // Optimized for mobile
     const goldenAngle = 137.5;
     
     for (let i = 0; i < numPetals; i++) {
