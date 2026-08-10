@@ -2,293 +2,823 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Te Quiero Muchoo</title>
-    <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&display=swap" rel="stylesheet">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="description" content="Una pequeña experiencia digital creada especialmente para ti.">
+    <title>Dahlia — Para Ti</title>
     <style>
+        /* =============================================
+           DESIGN TOKENS & RESET
+           ============================================= */
         :root {
-            --bg-color: #0d0914;
+            --bg-1: #050308;
+            --bg-2: #0D0710;
+            --bg-3: #170B19;
+            --petal-inner: rgba(255, 240, 245, 0.95);
+            --petal-mid: #c2185b;
+            --petal-outer: #6a1b4d;
+            --petal-glow: #e91e8c;
+            --gold: rgba(255, 215, 150, 0.3);
+            --text-main: #ffb6c1;
+            --text-sub: rgba(255,255,255,0.45);
+            --nav-color: rgba(255,255,255,0.6);
+            --particle-color: rgba(255, 182, 193, 0.7);
         }
 
-        * { margin: 0; padding: 0; box-sizing: border-box; }
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
 
-        body, html {
-            width: 100%;
-            height: 100%;
-            background-color: var(--bg-color);
-            background: radial-gradient(circle at center, #1a1025 0%, #0d0914 80%, #05030a 100%);
+        html, body {
+            width: 100%; height: 100%;
+            background: var(--bg-1);
             overflow: hidden;
             touch-action: none;
-            display: flex;
-            justify-content: center;
-            align-items: center;
+            user-select: none;
         }
 
+        /* =============================================
+           GRAIN / NOISE OVERLAY
+           ============================================= */
+        body::before {
+            content: '';
+            position: fixed; inset: 0; z-index: 100;
+            opacity: 0.04;
+            pointer-events: none;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+            background-size: 200px 200px;
+        }
+
+        /* Vignette */
+        body::after {
+            content: '';
+            position: fixed; inset: 0; z-index: 99;
+            pointer-events: none;
+            background: radial-gradient(ellipse at center, transparent 40%, rgba(0,0,0,0.7) 100%);
+        }
+
+        /* =============================================
+           LAYOUT
+           ============================================= */
         #app {
             position: relative;
+            width: 100%; height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: radial-gradient(ellipse at 50% 60%, #170B19 0%, #0D0710 50%, #050308 100%);
+        }
+
+        /* =============================================
+           NAV
+           ============================================= */
+        nav {
+            position: fixed; top: 0; left: 0; right: 0;
+            z-index: 50;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: clamp(16px, 3vw, 28px) clamp(20px, 5vw, 60px);
+            opacity: 0;
+            animation: fadeUp 1.5s ease 0.5s forwards;
+        }
+
+        .nav-brand {
+            font-family: 'Georgia', serif;
+            letter-spacing: 0.45em;
+            font-size: clamp(11px, 1.5vw, 14px);
+            font-weight: 400;
+            color: var(--nav-color);
+            text-transform: uppercase;
+            transition: color 0.4s;
+        }
+
+        .nav-star {
+            font-size: 16px;
+            color: var(--gold);
+            animation: twinkle 3s ease-in-out infinite;
+        }
+
+        @keyframes twinkle {
+            0%, 100% { opacity: 0.4; transform: scale(1); }
+            50% { opacity: 1; transform: scale(1.3); }
+        }
+
+        /* =============================================
+           SCENE CONTAINER
+           ============================================= */
+        #scene {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 10;
             width: 100%;
             height: 100%;
         }
 
-        /* SVG principal que se auto-escala igual en PC y Móvil */
-        #main-svg {
+        /* =============================================
+           SVG DAHLIA CONTAINER
+           ============================================= */
+        #dahlia-wrap {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transform-style: preserve-3d;
+            transition: transform 0.1s linear;
+        }
+
+        /* Glow behind flower */
+        #glow-halo {
             position: absolute;
             width: 100%;
             height: 100%;
-            z-index: 3;
-            /* Esto garantiza que se vea exactamente igual en cualquier pantalla */
-            object-fit: contain;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(233,30,140,0.18) 0%, rgba(106,27,77,0.08) 50%, transparent 75%);
+            filter: blur(30px);
+            opacity: 0;
+            transition: opacity 4s ease;
+            pointer-events: none;
+            z-index: -1;
         }
 
-        .pencil-stroke {
+        #dahlia-svg {
+            width: clamp(260px, 55vmin, 480px);
+            height: clamp(260px, 55vmin, 480px);
+            overflow: visible;
+            transition: filter 0.3s ease;
+        }
+
+        /* Pencil tip indicator */
+        #pencil-tip {
+            position: absolute;
+            width: 6px; height: 6px;
+            background: rgba(255,255,255,0.95);
+            border-radius: 50%;
+            pointer-events: none;
+            opacity: 0;
+            z-index: 30;
+            box-shadow: 0 0 8px 2px rgba(255,255,255,0.6), 0 0 20px 4px rgba(255,105,180,0.4);
+            transform: translate(-50%, -50%);
+        }
+
+        /* =============================================
+           TEXT SECTION
+           ============================================= */
+        #text-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+            margin-top: clamp(16px, 3vw, 28px);
+            z-index: 10;
+            opacity: 0;
+        }
+
+        #para-ti {
+            font-family: 'Georgia', serif;
+            font-size: clamp(11px, 1.8vw, 14px);
+            letter-spacing: 0.35em;
+            text-transform: uppercase;
+            color: var(--text-sub);
+        }
+
+        #main-message-svg {
+            width: clamp(280px, 70vw, 600px);
+            height: 80px;
+            overflow: visible;
+        }
+
+        .msg-text {
+            font-family: 'Georgia', serif;
+            font-style: italic;
+            font-size: clamp(32px, 7vw, 56px);
             fill: none;
-            stroke: rgba(255, 255, 255, 0.9);
-            stroke-width: 2px;
+            stroke: var(--text-main);
+            stroke-width: 1.5px;
             stroke-linecap: round;
             stroke-linejoin: round;
-            filter: drop-shadow(0 0 2px rgba(255,255,255,0.4));
-            transition: stroke 2s ease, filter 2s ease;
+            filter: drop-shadow(0 0 12px rgba(255,105,180,0.6));
         }
 
-        .scene-illuminated .pencil-stroke {
-            stroke: #ffb6c1;
-            filter: drop-shadow(0 0 5px rgba(255, 105, 180, 0.8)) drop-shadow(0 0 15px rgba(255, 20, 147, 0.4));
-        }
-
-        .text-fill {
-            font-family: 'Dancing Script', cursive;
-            font-size: 80px;
-            fill: url(#text-gradient);
+        .msg-text-fill {
+            font-family: 'Georgia', serif;
+            font-style: italic;
+            font-size: clamp(32px, 7vw, 56px);
+            fill: var(--text-main);
+            filter: drop-shadow(0 0 12px rgba(255,105,180,0.5));
             opacity: 0;
-            text-anchor: middle;
-            filter: drop-shadow(0 0 15px rgba(255, 105, 180, 0.8));
             transition: opacity 2s ease;
         }
 
-        .text-path {
-            fill: none;
-            stroke: #ff69b4;
-            stroke-width: 4px;
-            stroke-linecap: round;
-            stroke-linejoin: round;
-            filter: drop-shadow(0 0 8px rgba(255,105,180,0.8));
+        #sub-message {
+            font-family: 'Georgia', serif;
+            font-size: clamp(11px, 1.8vw, 13px);
+            color: rgba(255,182,193,0.4);
+            letter-spacing: 0.08em;
+            font-style: italic;
+            text-align: center;
+            opacity: 0;
+            transition: opacity 2s ease;
+            padding: 0 20px;
+            max-width: 500px;
+        }
+
+        /* =============================================
+           BUTTON
+           ============================================= */
+        #btn-bloom {
+            margin-top: clamp(20px, 3vw, 32px);
+            padding: 12px 32px;
+            border: 1px solid rgba(255,105,180,0.4);
+            background: transparent;
+            color: rgba(255,182,193,0.7);
+            font-family: 'Georgia', serif;
+            font-size: clamp(10px, 1.5vw, 13px);
+            letter-spacing: 0.3em;
+            text-transform: uppercase;
+            cursor: pointer;
+            opacity: 0;
+            transition: all 0.4s ease;
+            position: relative;
+            overflow: hidden;
+            z-index: 20;
+        }
+
+        #btn-bloom::before {
+            content: '';
+            position: absolute; inset: 0;
+            background: radial-gradient(circle at center, rgba(233,30,140,0.15) 0%, transparent 70%);
+            opacity: 0;
+            transition: opacity 0.4s ease;
+        }
+
+        #btn-bloom:hover { border-color: rgba(255,105,180,0.8); color: #ffb6c1; }
+        #btn-bloom:hover::before { opacity: 1; }
+
+        /* =============================================
+           INTRO OVERLAY
+           ============================================= */
+        #intro {
+            position: fixed; inset: 0;
+            z-index: 200;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+            background: var(--bg-1);
+            pointer-events: none;
+            transition: opacity 1.5s ease;
+        }
+
+        #intro-seed {
+            width: 8px; height: 8px;
+            background: rgba(255,255,255,0.8);
+            border-radius: 50%;
+            box-shadow: 0 0 20px 5px rgba(255,105,180,0.5);
+            animation: seedPulse 1.5s ease-in-out infinite;
+        }
+
+        @keyframes seedPulse {
+            0%, 100% { transform: scale(1); opacity: 0.7; }
+            50% { transform: scale(1.5); opacity: 1; }
+        }
+
+        #intro-text {
+            font-family: 'Georgia', serif;
+            font-size: 13px;
+            letter-spacing: 0.4em;
+            color: rgba(255,255,255,0.3);
+            text-transform: uppercase;
+            animation: fadeUp 0.8s ease forwards;
+        }
+
+        /* =============================================
+           PARTICLES CANVAS
+           ============================================= */
+        #particles-canvas {
+            position: fixed; inset: 0;
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        /* =============================================
+           KEYFRAMES
+           ============================================= */
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* =============================================
+           RESPONSIVE
+           ============================================= */
+        @media (max-height: 700px) {
+            #dahlia-svg { width: clamp(200px, 45vmin, 320px); height: clamp(200px, 45vmin, 320px); }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
         }
     </style>
 </head>
 <body>
 
-    <div id="app">
-        <!-- SVG único de 1000x1000 para que sea IDÉNTICO en PC y Teléfono -->
-        <svg id="main-svg" viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMid meet">
-            <defs>
-                <linearGradient id="text-gradient" x1="0%" y1="0%" x2="100%" y2="0%">
-                    <stop offset="0%" stop-color="#ffb6c1" />
-                    <stop offset="50%" stop-color="#ff1493" />
-                    <stop offset="100%" stop-color="#ffb6c1" />
-                </linearGradient>
-            </defs>
-            <g id="flowers-group"></g>
-            
-            <g id="text-group">
-                <text x="500" y="200" class="text-fill" id="final-text">Te quiero muchoo</text>
-                <path id="text-underline" class="text-path" d="M 250 220 Q 500 250 750 200" opacity="0" />
-            </g>
-        </svg>
+<!-- INTRO OVERLAY -->
+<div id="intro">
+    <div id="intro-seed"></div>
+    <span id="intro-text">Espera...</span>
+</div>
+
+<!-- PARTICLES -->
+<canvas id="particles-canvas"></canvas>
+
+<!-- NAV -->
+<nav>
+    <span class="nav-brand">Dahlia</span>
+    <span class="nav-star">✦</span>
+</nav>
+
+<!-- MAIN APP -->
+<div id="app">
+    <div id="scene">
+        <!-- FLOWER -->
+        <div id="dahlia-wrap">
+            <div id="glow-halo"></div>
+            <svg id="dahlia-svg" viewBox="-250 -250 500 500" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                    <radialGradient id="petalGrad1" cx="50%" cy="100%" r="90%">
+                        <stop offset="0%" stop-color="#f48fb1"/>
+                        <stop offset="60%" stop-color="#c2185b"/>
+                        <stop offset="100%" stop-color="#6a1b4d"/>
+                    </radialGradient>
+                    <radialGradient id="petalGradMid" cx="50%" cy="100%" r="90%">
+                        <stop offset="0%" stop-color="#fff0f5"/>
+                        <stop offset="50%" stop-color="#e91e8c"/>
+                        <stop offset="100%" stop-color="#880e4f"/>
+                    </radialGradient>
+                    <radialGradient id="petalGradInner" cx="50%" cy="100%" r="90%">
+                        <stop offset="0%" stop-color="#fff"/>
+                        <stop offset="70%" stop-color="#f8bbd0"/>
+                        <stop offset="100%" stop-color="#e91e8c"/>
+                    </radialGradient>
+                    <radialGradient id="centerGrad" cx="50%" cy="50%" r="50%">
+                        <stop offset="0%" stop-color="#fff9c4"/>
+                        <stop offset="50%" stop-color="#f8bbd0"/>
+                        <stop offset="100%" stop-color="#880e4f"/>
+                    </radialGradient>
+                    <filter id="softGlow">
+                        <feGaussianBlur stdDeviation="3" result="blur"/>
+                        <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+                    </filter>
+                </defs>
+                <g id="petals-group"></g>
+                <g id="center-group"></g>
+            </svg>
+            <div id="pencil-tip"></div>
+        </div>
+
+        <!-- TEXT -->
+        <div id="text-section">
+            <span id="para-ti">Para ti</span>
+            <svg id="main-message-svg" viewBox="0 0 600 80">
+                <text x="300" y="60" text-anchor="middle" class="msg-text" id="msg-stroke">Te quiero muchoo</text>
+                <text x="300" y="60" text-anchor="middle" class="msg-text-fill" id="msg-fill">Te quiero muchoo</text>
+            </svg>
+            <p id="sub-message">Como esta flor, quería dejarte algo bonito.</p>
+            <button id="btn-bloom">Volver a florecer</button>
+        </div>
     </div>
+</div>
 
-    <script>
-        const STATE = { phase: 'IDLE' };
-        const flowersGroup = document.getElementById('flowers-group');
-        const app = document.getElementById('app');
+<script>
+// =============================================
+// CONFIGURATION
+// =============================================
+const CONFIG = {
+    PETAL_LAYERS: [
+        { count: 8,  radius: 30,  width: 6,   gradient: 'petalGradInner', strokeW: 0.8, variance: 0.12 },
+        { count: 12, radius: 55,  width: 10,  gradient: 'petalGradInner', strokeW: 0.9, variance: 0.15 },
+        { count: 16, radius: 85,  width: 14,  gradient: 'petalGradMid',   strokeW: 1.0, variance: 0.18 },
+        { count: 20, radius: 115, width: 18,  gradient: 'petalGrad1',     strokeW: 1.1, variance: 0.20 },
+        { count: 24, radius: 145, width: 20,  gradient: 'petalGrad1',     strokeW: 1.2, variance: 0.22 },
+        { count: 28, radius: 175, width: 22,  gradient: 'petalGrad1',     strokeW: 1.3, variance: 0.25 },
+    ],
+    DRAW_DURATION_MS: 7000,
+    PARTICLE_COUNT: 35,
+};
 
-        function generateDahliaPaths(cx, cy, scale) {
-            const paths = [];
-            
-            // Tallo (Stem)
-            const stemHeight = 400 * scale;
-            const curve = (Math.random() - 0.5) * 150 * scale;
-            paths.push({
-                d: `M ${cx} ${cy + stemHeight} Q ${cx + curve} ${cy + stemHeight/2} ${cx} ${cy}`,
-                type: 'stem',
-                duration: 500 // Súper rápido
-            });
+const SVGNS = 'http://www.w3.org/2000/svg';
+const state = {
+    phase: 'LOADING',
+    parallaxX: 0,
+    parallaxY: 0,
+    petalElements: [],
+    animRaf: null,
+};
 
-            // Hojas (Leaves)
-            const leafY = cy + stemHeight * 0.6;
-            paths.push({
-                d: `M ${cx} ${leafY} Q ${cx - 60*scale} ${leafY - 20*scale} ${cx - 80*scale} ${leafY - 60*scale} Q ${cx - 30*scale} ${leafY - 50*scale} ${cx} ${leafY - 20*scale}`,
-                type: 'leaf',
-                duration: 200
-            });
-            paths.push({
-                d: `M ${cx} ${leafY + 40*scale} Q ${cx + 70*scale} ${leafY + 10*scale} ${cx + 90*scale} ${leafY - 40*scale} Q ${cx + 40*scale} ${leafY - 30*scale} ${cx} ${leafY}`,
-                type: 'leaf',
-                duration: 200
-            });
+// =============================================
+// SVG GENERATION — BOTANICAL MATH
+// =============================================
+function generatePetalPath(radius, width, variance) {
+    const v = variance;
+    const tipX = (Math.random() - 0.5) * radius * v;
+    const cp1x = width * (0.7 + Math.random() * 0.6);
+    const cp1y = -radius * (0.3 + Math.random() * v);
+    const cp2x = width * (0.5 + Math.random() * 0.5);
+    const cp2y = -radius * (0.65 + Math.random() * v);
+    const tipY = -radius * (1 + (Math.random() - 0.5) * v);
+    return `M 0 0 C ${cp1x} ${cp1y} ${cp2x} ${cp2y} ${tipX} ${tipY} C ${-cp2x} ${cp2y} ${-cp1x} ${cp1y} 0 0`;
+}
 
-            // Pétalos (Dahlia layers)
-            const layers = 6;
-            for(let l = layers; l > 0; l--) {
-                const numPetals = 8 + l * 4;
-                const radius = l * 30 * scale;
-                
-                for(let p = 0; p < numPetals; p++) {
-                    const angle = (p / numPetals) * 360 + (l * 12);
-                    
-                    const p1x = 15 * scale;
-                    const p1y = -radius * 0.3;
-                    const p2x = 20 * scale;
-                    const p2y = -radius * 0.8;
-                    const tipY = -radius;
-                    
-                    const d = `M 0 0 C ${p1x} ${p1y} ${p2x} ${p2y} 0 ${tipY} C ${-p2x} ${p2y} ${-p1x} ${p1y} 0 0`;
-                    
-                    paths.push({
-                        d: d,
-                        transform: `translate(${cx}, ${cy}) rotate(${angle})`,
-                        type: 'petal',
-                        // Súper rápido: milisegundos por pétalo
-                        duration: 10 + Math.random() * 10
-                    });
-                }
-            }
+function buildDahliaGeometry() {
+    const petalsGroup = document.getElementById('petals-group');
+    const centerGroup = document.getElementById('center-group');
+    petalsGroup.innerHTML = '';
+    centerGroup.innerHTML = '';
+    state.petalElements = [];
 
-            // Centro (Center details)
-            for(let c = 0; c < 20; c++) {
-                const angle = c * 137.5;
-                const r = Math.sqrt(c) * (4 * scale);
-                paths.push({
-                    d: `M 0 0 Q ${3*scale} ${-r} 0 ${-r*1.2}`,
-                    transform: `translate(${cx}, ${cy}) rotate(${angle})`,
-                    type: 'center',
-                    duration: 10
-                });
-            }
+    CONFIG.PETAL_LAYERS.forEach((layer, li) => {
+        for (let i = 0; i < layer.count; i++) {
+            const angle = (i / layer.count) * 360 + li * (360 / layer.count / 2.1);
+            const d = generatePetalPath(layer.radius, layer.width, layer.variance);
 
-            return paths;
-        }
+            const path = document.createElementNS(SVGNS, 'path');
+            path.setAttribute('d', d);
+            path.setAttribute('transform', `rotate(${angle})`);
+            path.setAttribute('fill', 'none');
+            path.setAttribute('stroke', 'rgba(255,255,255,0.05)');
+            path.setAttribute('stroke-width', layer.strokeW);
+            path.setAttribute('stroke-linecap', 'round');
+            path.setAttribute('stroke-linejoin', 'round');
+            path.style.opacity = (0.7 + Math.random() * 0.3).toString();
 
-        function easeOutSine(x) { return Math.sin((x * Math.PI) / 2); }
-
-        async function drawPath(pathData) {
-            return new Promise(resolve => {
-                const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
-                path.setAttribute("d", pathData.d);
-                if(pathData.transform) path.setAttribute("transform", pathData.transform);
-                path.setAttribute("class", `pencil-stroke ${pathData.type}`);
-                path.style.strokeWidth = `${(Math.random() * 1 + 1)}px`;
-                
-                flowersGroup.appendChild(path);
-
-                const length = path.getTotalLength();
-                path.style.strokeDasharray = length;
-                path.style.strokeDashoffset = length;
-
-                let start = null;
-                const duration = pathData.duration;
-
-                function step(timestamp) {
-                    if (!start) start = timestamp;
-                    const progress = Math.min((timestamp - start) / duration, 1);
-                    const eased = easeOutSine(progress);
-                    
-                    path.style.strokeDashoffset = length - (length * eased);
-
-                    if (progress < 1) {
-                        requestAnimationFrame(step);
-                    } else {
-                        resolve();
-                    }
-                }
-                requestAnimationFrame(step);
+            petalsGroup.appendChild(path);
+            state.petalElements.push({
+                el: path,
+                layer: li,
+                gradient: layer.gradient,
+                strokeW: layer.strokeW
             });
         }
+    });
 
-        async function drawComposition(paths) {
-            for (let i = 0; i < paths.length; i++) {
-                await drawPath(paths[i]);
-            }
+    // Center dots (golden ratio spiral)
+    for (let i = 0; i < 25; i++) {
+        const angle = i * 137.508 * (Math.PI / 180);
+        const r = Math.sqrt(i) * 4.5;
+        const cx = r * Math.cos(angle);
+        const cy = r * Math.sin(angle);
+        const circle = document.createElementNS(SVGNS, 'circle');
+        circle.setAttribute('cx', cx.toFixed(2));
+        circle.setAttribute('cy', cy.toFixed(2));
+        circle.setAttribute('r', (0.8 + Math.random() * 1.2).toString());
+        circle.setAttribute('fill', '#fff9c4');
+        circle.setAttribute('opacity', '0');
+        centerGroup.appendChild(circle);
+        state.petalElements.push({ el: circle, isCenter: true, layer: 6 });
+    }
+}
+
+// =============================================
+// DRAWING ENGINE
+// =============================================
+function easeInOutCubic(t) {
+    return t < 0.5 ? 4*t*t*t : 1 - Math.pow(-2*t+2, 3)/2;
+}
+
+async function drawPetal(petalData) {
+    return new Promise(resolve => {
+        const el = petalData.el;
+        if (petalData.isCenter) {
+            el.setAttribute('opacity', '0.9');
+            resolve(); return;
         }
 
-        async function startExperience() {
-            if(STATE.phase !== 'IDLE') return;
-            
-            // Clean up
-            flowersGroup.innerHTML = '';
-            document.getElementById('final-text').style.opacity = 0;
-            document.getElementById('text-underline').setAttribute('opacity', 0);
-            app.classList.remove('scene-illuminated');
-            
-            STATE.phase = 'DRAWING';
+        const length = el.getTotalLength();
+        el.style.strokeDasharray = length;
+        el.style.strokeDashoffset = length;
+        el.setAttribute('stroke', 'rgba(255,255,255,0.7)');
 
-            // Coordenadas absolutas basadas en viewBox 1000x1000 (Siempre igual en cualquier pantalla)
-            const mainPaths = generateDahliaPaths(500, 650, 1.2);
-            const leftPaths = generateDahliaPaths(200, 750, 0.8);
-            const rightPaths = generateDahliaPaths(800, 750, 0.7);
-            const smallPaths = generateDahliaPaths(350, 850, 0.5);
+        const duration = 30 + Math.random() * 50;
+        let start = null;
 
-            // DIBUJAR TODO AL MISMO TIEMPO (Promise.all) PARA QUE SEA EXTREMADAMENTE RÁPIDO (Tarda ~3 segundos)
-            await Promise.all([
-                drawComposition(mainPaths),
-                new Promise(r => setTimeout(() => drawComposition(leftPaths).then(r), 300)),
-                new Promise(r => setTimeout(() => drawComposition(rightPaths).then(r), 600)),
-                new Promise(r => setTimeout(() => drawComposition(smallPaths).then(r), 900))
-            ]);
-            
-            STATE.phase = 'ILLUMINATING';
-            app.classList.add('scene-illuminated');
-            
-            // Pequeña pausa antes del texto
-            await new Promise(r => setTimeout(r, 500));
+        const svg = document.getElementById('dahlia-svg');
+        const tip = document.getElementById('pencil-tip');
 
-            STATE.phase = 'TEXT';
-            await writeMessage();
+        function step(ts) {
+            if (!start) start = ts;
+            const t = Math.min((ts - start) / duration, 1);
+            const e = easeInOutCubic(t);
+            el.style.strokeDashoffset = length - length * e;
 
-            STATE.phase = 'COMPLETE';
-        }
-
-        async function writeMessage() {
-            const underline = document.getElementById('text-underline');
-            underline.setAttribute('opacity', 1);
-            
-            const len = underline.getTotalLength();
-            underline.style.strokeDasharray = len;
-            underline.style.strokeDashoffset = len;
-            
-            await new Promise(resolve => {
-                let start = null;
-                function step(timestamp) {
-                    if(!start) start = timestamp;
-                    // El texto se dibuja en 1 segundo exacto
-                    const progress = Math.min((timestamp - start) / 1000, 1);
-                    const eased = easeOutSine(progress);
-                    underline.style.strokeDashoffset = len - (len * eased);
-
-                    if(progress < 1) requestAnimationFrame(step);
-                    else resolve();
+            // Move pencil tip
+            if (t < 1) {
+                const pt = el.getPointAtLength(length * e);
+                const ctm = el.getScreenCTM();
+                if (ctm) {
+                    const abs = pt.matrixTransform(ctm);
+                    const rect = document.getElementById('app').getBoundingClientRect();
+                    tip.style.left = (abs.x - rect.left) + 'px';
+                    tip.style.top = (abs.y - rect.top) + 'px';
                 }
                 requestAnimationFrame(step);
-            });
-            
-            // Revelar el texto real con un hermoso brillo rosa/dorado
-            document.getElementById('final-text').style.opacity = 1;
-            
+            } else {
+                resolve();
+            }
+        }
+        requestAnimationFrame(step);
+    });
+}
+
+async function drawAllPetals() {
+    const tip = document.getElementById('pencil-tip');
+    tip.style.opacity = '1';
+    for (const petal of state.petalElements) {
+        await drawPetal(petal);
+        await new Promise(r => setTimeout(r, 2));
+    }
+    tip.style.opacity = '0';
+}
+
+// =============================================
+// COLORING PHASE
+// =============================================
+async function colorFlower() {
+    return new Promise(resolve => {
+        const petals = state.petalElements.filter(p => !p.isCenter);
+        let done = 0;
+        petals.forEach((petal, i) => {
             setTimeout(() => {
-                underline.style.transition = 'opacity 1s ease';
-                underline.style.opacity = 0;
-            }, 500);
-        }
-
-        // Reiniciar al hacer clic
-        app.addEventListener('click', () => {
-            if(STATE.phase === 'COMPLETE') {
-                STATE.phase = 'IDLE';
-                startExperience();
-            }
+                const el = petal.el;
+                el.style.transition = 'fill 1.5s ease, stroke 1.5s ease';
+                el.setAttribute('fill', `url(#${petal.gradient})`);
+                el.setAttribute('stroke', `url(#${petal.gradient})`);
+                el.style.opacity = '0.9';
+                done++;
+                if (done === petals.length) setTimeout(resolve, 1600);
+            }, i * 8);
         });
+    });
+}
 
-        // Iniciar todo
-        startExperience();
-    </script>
+// =============================================
+// GLOW PHASE
+// =============================================
+function illuminate() {
+    document.getElementById('glow-halo').style.opacity = '1';
+}
+
+// =============================================
+// TEXT ANIMATION
+// =============================================
+async function animateText() {
+    const textSection = document.getElementById('text-section');
+    textSection.style.transition = 'opacity 1s ease';
+    textSection.style.opacity = '1';
+
+    await new Promise(r => setTimeout(r, 600));
+
+    const strokeEl = document.getElementById('msg-stroke');
+    const fillEl = document.getElementById('msg-fill');
+    const len = strokeEl.getTotalLength();
+    strokeEl.style.strokeDasharray = len;
+    strokeEl.style.strokeDashoffset = len;
+
+    const tip = document.getElementById('pencil-tip');
+    tip.style.opacity = '1';
+
+    await new Promise(resolve => {
+        let start = null;
+        function step(ts) {
+            if (!start) start = ts;
+            const t = Math.min((ts - start) / 2000, 1);
+            const e = easeInOutCubic(t);
+            strokeEl.style.strokeDashoffset = len - len * e;
+
+            const pt = strokeEl.getPointAtLength(len * e);
+            const ctm = strokeEl.getScreenCTM();
+            if (ctm) {
+                const abs = pt.matrixTransform(ctm);
+                const rect = document.getElementById('app').getBoundingClientRect();
+                tip.style.left = (abs.x - rect.left) + 'px';
+                tip.style.top = (abs.y - rect.top) + 'px';
+            }
+
+            if (t < 1) requestAnimationFrame(step);
+            else resolve();
+        }
+        requestAnimationFrame(step);
+    });
+
+    tip.style.opacity = '0';
+    fillEl.style.opacity = '1';
+
+    await new Promise(r => setTimeout(r, 800));
+
+    strokeEl.style.transition = 'opacity 1s ease';
+    strokeEl.style.opacity = '0';
+    document.getElementById('sub-message').style.opacity = '1';
+
+    await new Promise(r => setTimeout(r, 1200));
+    const btn = document.getElementById('btn-bloom');
+    btn.style.transition = 'opacity 1s ease';
+    btn.style.opacity = '1';
+}
+
+// =============================================
+// PARTICLE SYSTEM
+// =============================================
+class ParticleSystem {
+    constructor() {
+        this.canvas = document.getElementById('particles-canvas');
+        this.ctx = this.canvas.getContext('2d');
+        this.particles = [];
+        this.mouseX = window.innerWidth / 2;
+        this.mouseY = window.innerHeight / 2;
+        this.resize();
+        window.addEventListener('resize', () => this.resize());
+    }
+
+    resize() {
+        this.canvas.width = window.innerWidth;
+        this.canvas.height = window.innerHeight;
+    }
+
+    create() {
+        this.particles = [];
+        for (let i = 0; i < CONFIG.PARTICLE_COUNT; i++) {
+            this.particles.push(this._newParticle());
+        }
+    }
+
+    _newParticle(forceNew = false) {
+        const cx = window.innerWidth / 2;
+        const cy = window.innerHeight / 2;
+        const spread = forceNew ? 300 : Math.random() * 300;
+        const angle = Math.random() * Math.PI * 2;
+        return {
+            x: cx + Math.cos(angle) * spread * (0.3 + Math.random() * 0.7),
+            y: cy + Math.sin(angle) * spread * (0.3 + Math.random() * 0.7),
+            size: Math.random() * 2 + 0.5,
+            opacity: 0,
+            maxOpacity: Math.random() * 0.6 + 0.1,
+            vx: (Math.random() - 0.5) * 0.3,
+            vy: -Math.random() * 0.4 - 0.1,
+            life: 0,
+            maxLife: Math.random() * 200 + 100,
+        };
+    }
+
+    setMouse(x, y) {
+        this.mouseX = x;
+        this.mouseY = y;
+    }
+
+    animate() {
+        this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+        const cx = window.innerWidth / 2;
+        const cy = window.innerHeight / 2;
+        const dx = (this.mouseX - cx) / cx;
+        const dy = (this.mouseY - cy) / cy;
+
+        this.particles.forEach((p, i) => {
+            p.x += p.vx + dx * 0.2;
+            p.y += p.vy + dy * 0.2;
+            p.life++;
+
+            const half = p.maxLife * 0.5;
+            if (p.life < half) p.opacity = (p.life / half) * p.maxOpacity;
+            else p.opacity = ((p.maxLife - p.life) / half) * p.maxOpacity;
+
+            if (p.life >= p.maxLife) {
+                this.particles[i] = this._newParticle(true);
+                return;
+            }
+
+            this.ctx.beginPath();
+            this.ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+            this.ctx.fillStyle = `rgba(255,182,193,${p.opacity})`;
+            this.ctx.fill();
+        });
+        state.animRaf = requestAnimationFrame(() => this.animate());
+    }
+
+    destroy() {
+        if (state.animRaf) cancelAnimationFrame(state.animRaf);
+        this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+        this.particles = [];
+    }
+}
+
+// =============================================
+// INTERACTION
+// =============================================
+function setupInteraction(particles) {
+    const wrap = document.getElementById('dahlia-wrap');
+
+    function handleMove(x, y) {
+        particles.setMouse(x, y);
+        if (state.phase !== 'COMPLETE') return;
+        const cx = window.innerWidth / 2;
+        const cy = window.innerHeight / 2;
+        const px = (x - cx) / cx * -8;
+        const py = (y - cy) / cy * -8;
+        wrap.style.transform = `translate(${px}px, ${py}px)`;
+    }
+
+    window.addEventListener('mousemove', e => handleMove(e.clientX, e.clientY));
+    window.addEventListener('touchmove', e => {
+        if (e.touches[0]) handleMove(e.touches[0].clientX, e.touches[0].clientY);
+    }, { passive: true });
+}
+
+// =============================================
+// EXPERIENCE CONTROLLER
+// =============================================
+async function startExperience(particles) {
+    state.phase = 'INTRO';
+
+    // Dismiss intro
+    await new Promise(r => setTimeout(r, 1800));
+    const intro = document.getElementById('intro');
+    intro.style.opacity = '0';
+    await new Promise(r => setTimeout(r, 1500));
+    intro.style.display = 'none';
+
+    // Build geometry
+    buildDahliaGeometry();
+
+    // GROWING phase — draw petals
+    state.phase = 'GROWING';
+    await drawAllPetals();
+
+    // COLORING phase
+    state.phase = 'COLORING';
+    await colorFlower();
+
+    // GLOWING phase
+    state.phase = 'GLOWING';
+    illuminate();
+    particles.create();
+    particles.animate();
+    await new Promise(r => setTimeout(r, 800));
+
+    // MESSAGE phase
+    state.phase = 'MESSAGE';
+    await animateText();
+
+    state.phase = 'COMPLETE';
+}
+
+async function resetExperience(particles) {
+    state.phase = 'LOADING';
+
+    // Hide elements
+    document.getElementById('text-section').style.opacity = '0';
+    document.getElementById('sub-message').style.opacity = '0';
+    document.getElementById('msg-fill').style.opacity = '0';
+    document.getElementById('btn-bloom').style.opacity = '0';
+    document.getElementById('glow-halo').style.opacity = '0';
+    document.getElementById('dahlia-wrap').style.transform = '';
+
+    particles.destroy();
+
+    await new Promise(r => setTimeout(r, 500));
+
+    // Rebuild and restart
+    buildDahliaGeometry();
+    state.phase = 'GROWING';
+    await drawAllPetals();
+
+    state.phase = 'COLORING';
+    await colorFlower();
+
+    state.phase = 'GLOWING';
+    illuminate();
+    particles.create();
+    particles.animate();
+
+    await new Promise(r => setTimeout(r, 800));
+    state.phase = 'MESSAGE';
+    await animateText();
+    state.phase = 'COMPLETE';
+}
+
+// =============================================
+// INIT
+// =============================================
+document.addEventListener('DOMContentLoaded', () => {
+    const particles = new ParticleSystem();
+    setupInteraction(particles);
+
+    document.getElementById('btn-bloom').addEventListener('click', () => {
+        if (state.phase === 'COMPLETE') resetExperience(particles);
+    });
+
+    startExperience(particles);
+});
+</script>
 </body>
 </html>
