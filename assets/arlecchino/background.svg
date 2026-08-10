@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#08080a"/>
+      <stop offset="100%" stop-color="#120509"/>
+    </linearGradient>
+    <radialGradient id="spark" cx="75%" cy="25%" r="30%">
+      <stop offset="0%" stop-color="#dd2f2f" stop-opacity="0.8"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1200" height="800" fill="url(#bg)"/>
+  <circle cx="200" cy="120" r="95" fill="url(#spark)" opacity="0.25"/>
+  <circle cx="1020" cy="510" r="68" fill="#340000" opacity="0.22"/>
+  <g fill="none" stroke="#410909" stroke-width="6" opacity="0.6">
+    <path d="M70,680 C180,520 340,440 480,460 620,480 760,620 920,600 1040,580 1120,660 1180,740"/>
+    <path d="M150,120 C260,190 380,140 520,120 620,110 780,150 880,220 980,300 1060,200 1140,180"/>
+  </g>
+  <rect x="40" y="40" width="520" height="140" fill="rgba(255,255,255,0.02)"/>
+  <text x="100" y="110" fill="#d9c8c3" font-family="Inter, sans-serif" font-size="22">Fatui dossier interface</text>
+</svg>

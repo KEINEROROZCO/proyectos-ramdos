@@ -1,824 +1,320 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <meta name="description" content="Una pequeña experiencia digital creada especialmente para ti.">
-    <title>Dahlia — Para Ti</title>
-    <style>
-        /* =============================================
-           DESIGN TOKENS & RESET
-           ============================================= */
-        :root {
-            --bg-1: #050308;
-            --bg-2: #0D0710;
-            --bg-3: #170B19;
-            --petal-inner: rgba(255, 240, 245, 0.95);
-            --petal-mid: #c2185b;
-            --petal-outer: #6a1b4d;
-            --petal-glow: #e91e8c;
-            --gold: rgba(255, 215, 150, 0.3);
-            --text-main: #ffb6c1;
-            --text-sub: rgba(255,255,255,0.45);
-            --nav-color: rgba(255,255,255,0.6);
-            --particle-color: rgba(255, 182, 193, 0.7);
-        }
-
-        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
-
-        html, body {
-            width: 100%; height: 100%;
-            background: var(--bg-1);
-            overflow: hidden;
-            touch-action: none;
-            user-select: none;
-        }
-
-        /* =============================================
-           GRAIN / NOISE OVERLAY
-           ============================================= */
-        body::before {
-            content: '';
-            position: fixed; inset: 0; z-index: 100;
-            opacity: 0.04;
-            pointer-events: none;
-            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
-            background-size: 200px 200px;
-        }
-
-        /* Vignette */
-        body::after {
-            content: '';
-            position: fixed; inset: 0; z-index: 99;
-            pointer-events: none;
-            background: radial-gradient(ellipse at center, transparent 40%, rgba(0,0,0,0.7) 100%);
-        }
-
-        /* =============================================
-           LAYOUT
-           ============================================= */
-        #app {
-            position: relative;
-            width: 100%; height: 100%;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            background: radial-gradient(ellipse at 50% 60%, #170B19 0%, #0D0710 50%, #050308 100%);
-        }
-
-        /* =============================================
-           NAV
-           ============================================= */
-        nav {
-            position: fixed; top: 0; left: 0; right: 0;
-            z-index: 50;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: clamp(16px, 3vw, 28px) clamp(20px, 5vw, 60px);
-            opacity: 0;
-            animation: fadeUp 1.5s ease 0.5s forwards;
-        }
-
-        .nav-brand {
-            font-family: 'Georgia', serif;
-            letter-spacing: 0.45em;
-            font-size: clamp(11px, 1.5vw, 14px);
-            font-weight: 400;
-            color: var(--nav-color);
-            text-transform: uppercase;
-            transition: color 0.4s;
-        }
-
-        .nav-star {
-            font-size: 16px;
-            color: var(--gold);
-            animation: twinkle 3s ease-in-out infinite;
-        }
-
-        @keyframes twinkle {
-            0%, 100% { opacity: 0.4; transform: scale(1); }
-            50% { opacity: 1; transform: scale(1.3); }
-        }
-
-        /* =============================================
-           SCENE CONTAINER
-           ============================================= */
-        #scene {
-            position: relative;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            z-index: 10;
-            width: 100%;
-            height: 100%;
-        }
-
-        /* =============================================
-           SVG DAHLIA CONTAINER
-           ============================================= */
-        #dahlia-wrap {
-            position: relative;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            transform-style: preserve-3d;
-            transition: transform 0.1s linear;
-        }
-
-        /* Glow behind flower */
-        #glow-halo {
-            position: absolute;
-            width: 100%;
-            height: 100%;
-            border-radius: 50%;
-            background: radial-gradient(circle, rgba(233,30,140,0.18) 0%, rgba(106,27,77,0.08) 50%, transparent 75%);
-            filter: blur(30px);
-            opacity: 0;
-            transition: opacity 4s ease;
-            pointer-events: none;
-            z-index: -1;
-        }
-
-        #dahlia-svg {
-            width: clamp(260px, 55vmin, 480px);
-            height: clamp(260px, 55vmin, 480px);
-            overflow: visible;
-            transition: filter 0.3s ease;
-        }
-
-        /* Pencil tip indicator */
-        #pencil-tip {
-            position: absolute;
-            width: 6px; height: 6px;
-            background: rgba(255,255,255,0.95);
-            border-radius: 50%;
-            pointer-events: none;
-            opacity: 0;
-            z-index: 30;
-            box-shadow: 0 0 8px 2px rgba(255,255,255,0.6), 0 0 20px 4px rgba(255,105,180,0.4);
-            transform: translate(-50%, -50%);
-        }
-
-        /* =============================================
-           TEXT SECTION
-           ============================================= */
-        #text-section {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 12px;
-            margin-top: clamp(16px, 3vw, 28px);
-            z-index: 10;
-            opacity: 0;
-        }
-
-        #para-ti {
-            font-family: 'Georgia', serif;
-            font-size: clamp(11px, 1.8vw, 14px);
-            letter-spacing: 0.35em;
-            text-transform: uppercase;
-            color: var(--text-sub);
-        }
-
-        #main-message-svg {
-            width: clamp(280px, 70vw, 600px);
-            height: 80px;
-            overflow: visible;
-        }
-
-        .msg-text {
-            font-family: 'Georgia', serif;
-            font-style: italic;
-            font-size: clamp(32px, 7vw, 56px);
-            fill: none;
-            stroke: var(--text-main);
-            stroke-width: 1.5px;
-            stroke-linecap: round;
-            stroke-linejoin: round;
-            filter: drop-shadow(0 0 12px rgba(255,105,180,0.6));
-        }
-
-        .msg-text-fill {
-            font-family: 'Georgia', serif;
-            font-style: italic;
-            font-size: clamp(32px, 7vw, 56px);
-            fill: var(--text-main);
-            filter: drop-shadow(0 0 12px rgba(255,105,180,0.5));
-            opacity: 0;
-            transition: opacity 2s ease;
-        }
-
-        #sub-message {
-            font-family: 'Georgia', serif;
-            font-size: clamp(11px, 1.8vw, 13px);
-            color: rgba(255,182,193,0.4);
-            letter-spacing: 0.08em;
-            font-style: italic;
-            text-align: center;
-            opacity: 0;
-            transition: opacity 2s ease;
-            padding: 0 20px;
-            max-width: 500px;
-        }
-
-        /* =============================================
-           BUTTON
-           ============================================= */
-        #btn-bloom {
-            margin-top: clamp(20px, 3vw, 32px);
-            padding: 12px 32px;
-            border: 1px solid rgba(255,105,180,0.4);
-            background: transparent;
-            color: rgba(255,182,193,0.7);
-            font-family: 'Georgia', serif;
-            font-size: clamp(10px, 1.5vw, 13px);
-            letter-spacing: 0.3em;
-            text-transform: uppercase;
-            cursor: pointer;
-            opacity: 0;
-            transition: all 0.4s ease;
-            position: relative;
-            overflow: hidden;
-            z-index: 20;
-        }
-
-        #btn-bloom::before {
-            content: '';
-            position: absolute; inset: 0;
-            background: radial-gradient(circle at center, rgba(233,30,140,0.15) 0%, transparent 70%);
-            opacity: 0;
-            transition: opacity 0.4s ease;
-        }
-
-        #btn-bloom:hover { border-color: rgba(255,105,180,0.8); color: #ffb6c1; }
-        #btn-bloom:hover::before { opacity: 1; }
-
-        /* =============================================
-           INTRO OVERLAY
-           ============================================= */
-        #intro {
-            position: fixed; inset: 0;
-            z-index: 200;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            gap: 20px;
-            background: var(--bg-1);
-            pointer-events: none;
-            transition: opacity 1.5s ease;
-        }
-
-        #intro-seed {
-            width: 8px; height: 8px;
-            background: rgba(255,255,255,0.8);
-            border-radius: 50%;
-            box-shadow: 0 0 20px 5px rgba(255,105,180,0.5);
-            animation: seedPulse 1.5s ease-in-out infinite;
-        }
-
-        @keyframes seedPulse {
-            0%, 100% { transform: scale(1); opacity: 0.7; }
-            50% { transform: scale(1.5); opacity: 1; }
-        }
-
-        #intro-text {
-            font-family: 'Georgia', serif;
-            font-size: 13px;
-            letter-spacing: 0.4em;
-            color: rgba(255,255,255,0.3);
-            text-transform: uppercase;
-            animation: fadeUp 0.8s ease forwards;
-        }
-
-        /* =============================================
-           PARTICLES CANVAS
-           ============================================= */
-        #particles-canvas {
-            position: fixed; inset: 0;
-            pointer-events: none;
-            z-index: 5;
-        }
-
-        /* =============================================
-           KEYFRAMES
-           ============================================= */
-        @keyframes fadeUp {
-            from { opacity: 0; transform: translateY(12px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-
-        /* =============================================
-           RESPONSIVE
-           ============================================= */
-        @media (max-height: 700px) {
-            #dahlia-svg { width: clamp(200px, 45vmin, 320px); height: clamp(200px, 45vmin, 320px); }
-        }
-
-        @media (prefers-reduced-motion: reduce) {
-            *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
-        }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Arlecchino — The Knave | Genshin Impact</title>
+  <meta name="description" content="Sitio fan premium de Arlecchino, The Knave, Harbinger de los Fatui. Experiencia web inmersiva con lore, habilidades, builds y galería." />
+  <link rel="canonical" href="https://arlecchino-premium-site.local/" />
+  <meta property="og:title" content="Arlecchino — The Knave | Genshin Impact" />
+  <meta property="og:description" content="Sitio fan premium de Arlecchino, The Knave, Harbinger de los Fatui. Experiencia web inmersiva con lore, habilidades, builds y galería." />
+  <meta property="og:type" content="website" />
+  <meta property="og:image" content="assets/arlecchino/portrait.webp" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Arlecchino — The Knave | Genshin Impact" />
+  <meta name="twitter:description" content="Sitio fan premium de Arlecchino, The Knave, Harbinger de los Fatui. Experiencia web inmersiva con lore, habilidades, builds y galería." />
+  <meta name="twitter:image" content="assets/arlecchino/portrait.webp" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-
-<!-- INTRO OVERLAY -->
-<div id="intro">
-    <div id="intro-seed"></div>
-    <span id="intro-text">Espera...</span>
-</div>
-
-<!-- PARTICLES -->
-<canvas id="particles-canvas"></canvas>
-
-<!-- NAV -->
-<nav>
-    <span class="nav-brand">Dahlia</span>
-    <span class="nav-star">✦</span>
-</nav>
-
-<!-- MAIN APP -->
-<div id="app">
-    <div id="scene">
-        <!-- FLOWER -->
-        <div id="dahlia-wrap">
-            <div id="glow-halo"></div>
-            <svg id="dahlia-svg" viewBox="-250 -250 500 500" xmlns="http://www.w3.org/2000/svg">
-                <defs>
-                    <radialGradient id="petalGrad1" cx="50%" cy="100%" r="90%">
-                        <stop offset="0%" stop-color="#f48fb1"/>
-                        <stop offset="60%" stop-color="#c2185b"/>
-                        <stop offset="100%" stop-color="#6a1b4d"/>
-                    </radialGradient>
-                    <radialGradient id="petalGradMid" cx="50%" cy="100%" r="90%">
-                        <stop offset="0%" stop-color="#fff0f5"/>
-                        <stop offset="50%" stop-color="#e91e8c"/>
-                        <stop offset="100%" stop-color="#880e4f"/>
-                    </radialGradient>
-                    <radialGradient id="petalGradInner" cx="50%" cy="100%" r="90%">
-                        <stop offset="0%" stop-color="#fff"/>
-                        <stop offset="70%" stop-color="#f8bbd0"/>
-                        <stop offset="100%" stop-color="#e91e8c"/>
-                    </radialGradient>
-                    <radialGradient id="centerGrad" cx="50%" cy="50%" r="50%">
-                        <stop offset="0%" stop-color="#fff9c4"/>
-                        <stop offset="50%" stop-color="#f8bbd0"/>
-                        <stop offset="100%" stop-color="#880e4f"/>
-                    </radialGradient>
-                    <filter id="softGlow">
-                        <feGaussianBlur stdDeviation="3" result="blur"/>
-                        <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
-                    </filter>
-                </defs>
-                <g id="petals-group"></g>
-                <g id="center-group"></g>
-            </svg>
-            <div id="pencil-tip"></div>
-        </div>
-
-        <!-- TEXT -->
-        <div id="text-section">
-            <span id="para-ti">Para ti</span>
-            <svg id="main-message-svg" viewBox="0 0 600 80">
-                <text x="300" y="60" text-anchor="middle" class="msg-text" id="msg-stroke">Te quiero muchoo</text>
-                <text x="300" y="60" text-anchor="middle" class="msg-text-fill" id="msg-fill">Te quiero muchoo</text>
-            </svg>
-            <p id="sub-message">Como esta flor, quería dejarte algo bonito.</p>
-            <button id="btn-bloom">Volver a florecer</button>
-        </div>
+  <div class="loading-screen" id="loadingScreen">
+    <div class="loader-panel">
+      <div class="loader-label">ARLECCHINO</div>
+      <div class="loader-subtitle">THE KNAVE</div>
+      <div class="progress-bar"><span id="progressBar"></span></div>
     </div>
-</div>
+  </div>
 
-<script>
-// =============================================
-// CONFIGURATION
-// =============================================
-const CONFIG = {
-    PETAL_LAYERS: [
-        { count: 8,  radius: 30,  width: 6,   gradient: 'petalGradInner', strokeW: 0.8, variance: 0.12 },
-        { count: 12, radius: 55,  width: 10,  gradient: 'petalGradInner', strokeW: 0.9, variance: 0.15 },
-        { count: 16, radius: 85,  width: 14,  gradient: 'petalGradMid',   strokeW: 1.0, variance: 0.18 },
-        { count: 20, radius: 115, width: 18,  gradient: 'petalGrad1',     strokeW: 1.1, variance: 0.20 },
-        { count: 24, radius: 145, width: 20,  gradient: 'petalGrad1',     strokeW: 1.2, variance: 0.22 },
-        { count: 28, radius: 175, width: 22,  gradient: 'petalGrad1',     strokeW: 1.3, variance: 0.25 },
-    ],
-    DRAW_DURATION_MS: 7000,
-    PARTICLE_COUNT: 35,
-};
+  <div class="page-shell" id="pageShell" aria-hidden="true">
+    <header class="topbar" id="topbar">
+      <div class="brand">
+        <div class="brand-mark"></div>
+        <span>Arlecchino</span>
+      </div>
+      <nav class="nav-links" id="navLinks">
+        <a href="#hero">Inicio</a>
+        <a href="#who">Historia</a>
+        <a href="#profile">Perfil</a>
+        <a href="#talents">Habilidades</a>
+        <a href="#constellation">Constelación</a>
+        <a href="#weapons">Armas</a>
+        <a href="#artifacts">Artefactos</a>
+        <a href="#gallery">Galería</a>
+        <a href="#quotes">Frases</a>
+        <a href="#info">Información</a>
+      </nav>
+      <button class="menu-button" id="menuButton" aria-label="Abrir menú" aria-expanded="false">
+        <span></span><span></span><span></span>
+      </button>
+    </header>
 
-const SVGNS = 'http://www.w3.org/2000/svg';
-const state = {
-    phase: 'LOADING',
-    parallaxX: 0,
-    parallaxY: 0,
-    petalElements: [],
-    animRaf: null,
-};
+    <aside class="mobile-menu" id="mobileMenu" aria-hidden="true">
+      <div class="mobile-menu-inner">
+        <div class="mobile-menu-header">
+          <span>Menú</span>
+          <button class="close-button" id="closeMenu" aria-label="Cerrar menú">×</button>
+        </div>
+        <nav class="mobile-nav">
+          <a href="#hero">Inicio</a>
+          <a href="#who">Historia</a>
+          <a href="#profile">Perfil</a>
+          <a href="#talents">Habilidades</a>
+          <a href="#constellation">Constelación</a>
+          <a href="#weapons">Armas</a>
+          <a href="#artifacts">Artefactos</a>
+          <a href="#gallery">Galería</a>
+          <a href="#quotes">Frases</a>
+          <a href="#info">Información</a>
+        </nav>
+      </div>
+    </aside>
 
-// =============================================
-// SVG GENERATION — BOTANICAL MATH
-// =============================================
-function generatePetalPath(radius, width, variance) {
-    const v = variance;
-    const tipX = (Math.random() - 0.5) * radius * v;
-    const cp1x = width * (0.7 + Math.random() * 0.6);
-    const cp1y = -radius * (0.3 + Math.random() * v);
-    const cp2x = width * (0.5 + Math.random() * 0.5);
-    const cp2y = -radius * (0.65 + Math.random() * v);
-    const tipY = -radius * (1 + (Math.random() - 0.5) * v);
-    return `M 0 0 C ${cp1x} ${cp1y} ${cp2x} ${cp2y} ${tipX} ${tipY} C ${-cp2x} ${cp2y} ${-cp1x} ${cp1y} 0 0`;
-}
+    <main>
+      <section class="hero" id="hero">
+        <div class="hero-overlay"></div>
+        <div class="hero-light"></div>
+        <div class="hero-particles" id="heroParticles"></div>
+        <div class="hero-content">
+          <div class="hero-copy">
+            <span class="eyebrow">FATUI HARBINGER</span>
+            <h1>ARLECCHINO</h1>
+            <p class="hero-tagline">Fourth of the Fatui Harbingers. The Knave of the House of the Hearth.</p>
+            <div class="hero-actions">
+              <a href="#who" class="btn btn-primary">Descubrir</a>
+              <a href="#gallery" class="btn btn-secondary">Ver Galería</a>
+            </div>
+          </div>
+          <div class="hero-visual">
+            <div class="hero-portrait" id="heroPortrait">
+              <img src="assets/arlecchino/portrait.webp" alt="Arlecchino, The Knave" onerror="this.src='assets/arlecchino/character.webp'" />
+              <div class="hero-visual-flare"></div>
+            </div>
+          </div>
+        </div>
+        <div class="scroll-indicator">SCROLL TO EXPLORE</div>
+      </section>
 
-function buildDahliaGeometry() {
-    const petalsGroup = document.getElementById('petals-group');
-    const centerGroup = document.getElementById('center-group');
-    petalsGroup.innerHTML = '';
-    centerGroup.innerHTML = '';
-    state.petalElements = [];
+      <section class="section intro" id="who">
+        <div class="section-header">
+          <span class="section-label">WHO IS ARLECCHINO?</span>
+          <h2>El misterio dentro de los Fatui</h2>
+        </div>
+        <div class="profile-card">
+          <div class="profile-card-copy">
+            <p class="copy-lead">Una figura envuelta en sombras y fuego, cuya lealtad a los Fatui es tan implacable como su presencia.</p>
+            <div class="stat-grid">
+              <div><span>Nombre</span><strong>Arlecchino</strong></div>
+              <div><span>Título</span><strong>The Knave</strong></div>
+              <div><span>Afiliación</span><strong>Fatui</strong></div>
+              <div><span>Rango</span><strong>Harbinger</strong></div>
+              <div><span>Elemento</span><strong>Pyro</strong></div>
+              <div><span>Visión</span><strong>Pyro</strong></div>
+              <div><span>Arma</span><strong>Polearm</strong></div>
+              <div><span>Región</span><strong>Fontaine</strong></div>
+              <div><span>Constelación</span><strong>Revenant</strong></div>
+            </div>
+          </div>
+          <div class="profile-card-visual">
+            <div class="profile-card-visual-skin"></div>
+            <div class="profile-card-decor">
+              <span>OFFICIAL</span>
+              <p>Información confirmada en textos y eventos del juego, con interpretación de contexto narrativo.</p>
+            </div>
+          </div>
+        </div>
+      </section>
 
-    CONFIG.PETAL_LAYERS.forEach((layer, li) => {
-        for (let i = 0; i < layer.count; i++) {
-            const angle = (i / layer.count) * 360 + li * (360 / layer.count / 2.1);
-            const d = generatePetalPath(layer.radius, layer.width, layer.variance);
+      <section class="section timeline" id="lore">
+        <div class="section-header">
+          <span class="section-label">ORIGIN</span>
+          <h2>Historia y presencia</h2>
+        </div>
+        <div class="timeline-shell" id="timelineShell"></div>
+      </section>
 
-            const path = document.createElementNS(SVGNS, 'path');
-            path.setAttribute('d', d);
-            path.setAttribute('transform', `rotate(${angle})`);
-            path.setAttribute('fill', 'none');
-            path.setAttribute('stroke', 'rgba(255,255,255,0.05)');
-            path.setAttribute('stroke-width', layer.strokeW);
-            path.setAttribute('stroke-linecap', 'round');
-            path.setAttribute('stroke-linejoin', 'round');
-            path.style.opacity = (0.7 + Math.random() * 0.3).toString();
+      <section class="section stats" id="profile">
+        <div class="section-header">
+          <span class="section-label">CHARACTER PROFILE</span>
+          <h2>Presencia en batalla</h2>
+        </div>
+        <div class="stats-grid">
+          <div class="stat-card">
+            <span class="stat-title">★★★★★</span>
+            <strong>5-Star Character</strong>
+            <p class="stat-note">Calidad de personaje de alto nivel en la experiencia del juego.</p>
+          </div>
+          <div class="stat-card">
+            <span class="stat-title">ELEMENT</span>
+            <strong>PYRO</strong>
+          </div>
+          <div class="stat-card">
+            <span class="stat-title">WEAPON</span>
+            <strong>POLEARM</strong>
+          </div>
+          <div class="stat-card">
+            <span class="stat-title">REGION</span>
+            <strong>FONTAINE</strong>
+          </div>
+          <div class="stat-card">
+            <span class="stat-title">AFFILIATION</span>
+            <strong>FATUI</strong>
+          </div>
+          <div class="stat-card">
+            <span class="stat-title">ROLE</span>
+            <strong>MAIN DPS</strong>
+          </div>
+        </div>
+        <div class="attribute-bars">
+          <div class="attribute-row"><span>ATK</span><div class="bar"><span style="width: 92%"></span></div></div>
+          <div class="attribute-row"><span>DEF</span><div class="bar"><span style="width: 68%"></span></div></div>
+          <div class="attribute-row"><span>HP</span><div class="bar"><span style="width: 76%"></span></div></div>
+          <div class="attribute-row"><span>Pyro Power</span><div class="bar"><span style="width: 88%"></span></div></div>
+        </div>
+        <p class="visual-note">Visual representation — Estadísticas ilustrativas no oficiales.</p>
+      </section>
 
-            petalsGroup.appendChild(path);
-            state.petalElements.push({
-                el: path,
-                layer: li,
-                gradient: layer.gradient,
-                strokeW: layer.strokeW
-            });
-        }
-    });
+      <section class="section talents" id="talents">
+        <div class="section-header">
+          <span class="section-label">TALENTS & COMBAT</span>
+          <h2>Habilidades y efectos</h2>
+        </div>
+        <div class="talent-shell">
+          <div class="talent-tabs" id="talentTabs"></div>
+          <div class="talent-detail" id="talentDetail"></div>
+        </div>
+      </section>
 
-    // Center dots (golden ratio spiral)
-    for (let i = 0; i < 25; i++) {
-        const angle = i * 137.508 * (Math.PI / 180);
-        const r = Math.sqrt(i) * 4.5;
-        const cx = r * Math.cos(angle);
-        const cy = r * Math.sin(angle);
-        const circle = document.createElementNS(SVGNS, 'circle');
-        circle.setAttribute('cx', cx.toFixed(2));
-        circle.setAttribute('cy', cy.toFixed(2));
-        circle.setAttribute('r', (0.8 + Math.random() * 1.2).toString());
-        circle.setAttribute('fill', '#fff9c4');
-        circle.setAttribute('opacity', '0');
-        centerGroup.appendChild(circle);
-        state.petalElements.push({ el: circle, isCenter: true, layer: 6 });
-    }
-}
+      <section class="section combat" id="combat">
+        <div class="section-header">
+          <span class="section-label">COMBAT VISUALIZATION</span>
+          <h2>Interacción de habilidades</h2>
+        </div>
+        <div class="combat-panel" id="combatPanel">
+          <div class="combat-actions" id="combatActions"></div>
+          <div class="combat-display" id="combatDisplay">
+            <div class="combat-visual" id="combatVisual"></div>
+            <div class="combat-copy" id="combatCopy"></div>
+          </div>
+        </div>
+      </section>
 
-// =============================================
-// DRAWING ENGINE
-// =============================================
-function easeInOutCubic(t) {
-    return t < 0.5 ? 4*t*t*t : 1 - Math.pow(-2*t+2, 3)/2;
-}
+      <section class="section constellation" id="constellation">
+        <div class="section-header">
+          <span class="section-label">CONSTELLATION</span>
+          <h2>Revenant y su red</h2>
+        </div>
+        <div class="constellation-shell">
+          <div class="constellation-nodes" id="constellationNodes"></div>
+          <div class="constellation-detail" id="constellationDetail"></div>
+        </div>
+      </section>
 
-async function drawPetal(petalData) {
-    return new Promise(resolve => {
-        const el = petalData.el;
-        if (petalData.isCenter) {
-            el.setAttribute('opacity', '0.9');
-            resolve(); return;
-        }
+      <section class="section weapons" id="weapons">
+        <div class="section-header">
+          <span class="section-label">WEAPON SECTION</span>
+          <h2>Armas recomendadas</h2>
+        </div>
+        <div class="weapon-grid" id="weaponGrid"></div>
+      </section>
 
-        const length = el.getTotalLength();
-        el.style.strokeDasharray = length;
-        el.style.strokeDashoffset = length;
-        el.setAttribute('stroke', 'rgba(255,255,255,0.7)');
+      <section class="section artifacts" id="artifacts">
+        <div class="section-header">
+          <span class="section-label">ARTIFACTS / BUILDS</span>
+          <h2>Sets y recomendaciones</h2>
+        </div>
+        <div class="artifact-grid" id="artifactGrid"></div>
+      </section>
 
-        const duration = 30 + Math.random() * 50;
-        let start = null;
+      <section class="section team" id="team">
+        <div class="section-header">
+          <span class="section-label">TEAM SYNERGY</span>
+          <h2>Composiciones sugeridas</h2>
+        </div>
+        <div class="team-grid" id="teamGrid"></div>
+      </section>
 
-        const svg = document.getElementById('dahlia-svg');
-        const tip = document.getElementById('pencil-tip');
+      <section class="section gallery" id="gallery">
+        <div class="section-header">
+          <span class="section-label">GALLERY</span>
+          <h2>Arte y assets visuales</h2>
+        </div>
+        <div class="gallery-filters" id="galleryFilters"></div>
+        <div class="gallery-grid" id="galleryGrid"></div>
+      </section>
 
-        function step(ts) {
-            if (!start) start = ts;
-            const t = Math.min((ts - start) / duration, 1);
-            const e = easeInOutCubic(t);
-            el.style.strokeDashoffset = length - length * e;
+      <section class="section quotes" id="quotes">
+        <div class="section-header">
+          <span class="section-label">WORDS OF THE KNAVE</span>
+          <h2>Citas y matices</h2>
+        </div>
+        <div class="quote-card" id="quoteCard">
+          <p id="quoteText"></p>
+          <span id="quoteSource"></span>
+          <button class="btn btn-primary" id="nextQuote">NEXT QUOTE</button>
+        </div>
+      </section>
 
-            // Move pencil tip
-            if (t < 1) {
-                const pt = el.getPointAtLength(length * e);
-                const ctm = el.getScreenCTM();
-                if (ctm) {
-                    const abs = pt.matrixTransform(ctm);
-                    const rect = document.getElementById('app').getBoundingClientRect();
-                    tip.style.left = (abs.x - rect.left) + 'px';
-                    tip.style.top = (abs.y - rect.top) + 'px';
-                }
-                requestAnimationFrame(step);
-            } else {
-                resolve();
-            }
-        }
-        requestAnimationFrame(step);
-    });
-}
+      <section class="section ambience" id="ambience">
+        <div class="section-header">
+          <span class="section-label">MUSIC / AMBIENCE</span>
+          <h2>Ambiente preparado</h2>
+        </div>
+        <div class="audio-panel">
+          <p>Interfaz preparada para audio local.</p>
+          <button class="btn btn-secondary" id="toggleSound" aria-pressed="false">SOUND ON</button>
+          <audio id="ambientAudio" preload="none" loop>
+            <source src="assets/audio/ambience.mp3" type="audio/mpeg" />
+          </audio>
+        </div>
+      </section>
+    </main>
 
-async function drawAllPetals() {
-    const tip = document.getElementById('pencil-tip');
-    tip.style.opacity = '1';
-    for (const petal of state.petalElements) {
-        await drawPetal(petal);
-        await new Promise(r => setTimeout(r, 2));
-    }
-    tip.style.opacity = '0';
-}
+    <footer id="info">
+      <div class="footer-shell">
+        <div>
+          <h3>ARLECCHINO</h3>
+          <p>THE KNAVE</p>
+        </div>
+        <nav class="footer-nav">
+          <a href="#hero">Home</a>
+          <a href="#lore">Lore</a>
+          <a href="#combat">Combat</a>
+          <a href="#artifacts">Builds</a>
+          <a href="#gallery">Gallery</a>
+        </nav>
+        <div class="footer-note">
+          <p>Este sitio es un proyecto de fan y no está afiliado oficialmente con HoYoverse.</p>
+          <p>Contenido verificado con información canónica disponible públicamente y marcado claramente cuando es interpretación.</p>
+        </div>
+      </div>
+    </footer>
+  </div>
 
-// =============================================
-// COLORING PHASE
-// =============================================
-async function colorFlower() {
-    return new Promise(resolve => {
-        const petals = state.petalElements.filter(p => !p.isCenter);
-        let done = 0;
-        petals.forEach((petal, i) => {
-            setTimeout(() => {
-                const el = petal.el;
-                el.style.transition = 'fill 1.5s ease, stroke 1.5s ease';
-                el.setAttribute('fill', `url(#${petal.gradient})`);
-                el.setAttribute('stroke', `url(#${petal.gradient})`);
-                el.style.opacity = '0.9';
-                done++;
-                if (done === petals.length) setTimeout(resolve, 1600);
-            }, i * 8);
-        });
-    });
-}
+  <template id="galleryItemTemplate">
+    <div class="gallery-card">
+      <button class="gallery-thumb" type="button"></button>
+      <span class="gallery-label"></span>
+    </div>
+  </template>
 
-// =============================================
-// GLOW PHASE
-// =============================================
-function illuminate() {
-    document.getElementById('glow-halo').style.opacity = '1';
-}
+  <div class="lightbox" id="lightbox" aria-hidden="true">
+    <button class="lightbox-close" id="lightboxClose" aria-label="Cerrar galería">×</button>
+    <img id="lightboxImage" alt="" />
+    <div class="lightbox-meta">
+      <span id="lightboxCaption"></span>
+    </div>
+  </div>
 
-// =============================================
-// TEXT ANIMATION
-// =============================================
-async function animateText() {
-    const textSection = document.getElementById('text-section');
-    textSection.style.transition = 'opacity 1s ease';
-    textSection.style.opacity = '1';
-
-    await new Promise(r => setTimeout(r, 600));
-
-    const strokeEl = document.getElementById('msg-stroke');
-    const fillEl = document.getElementById('msg-fill');
-    const len = strokeEl.getTotalLength();
-    strokeEl.style.strokeDasharray = len;
-    strokeEl.style.strokeDashoffset = len;
-
-    const tip = document.getElementById('pencil-tip');
-    tip.style.opacity = '1';
-
-    await new Promise(resolve => {
-        let start = null;
-        function step(ts) {
-            if (!start) start = ts;
-            const t = Math.min((ts - start) / 2000, 1);
-            const e = easeInOutCubic(t);
-            strokeEl.style.strokeDashoffset = len - len * e;
-
-            const pt = strokeEl.getPointAtLength(len * e);
-            const ctm = strokeEl.getScreenCTM();
-            if (ctm) {
-                const abs = pt.matrixTransform(ctm);
-                const rect = document.getElementById('app').getBoundingClientRect();
-                tip.style.left = (abs.x - rect.left) + 'px';
-                tip.style.top = (abs.y - rect.top) + 'px';
-            }
-
-            if (t < 1) requestAnimationFrame(step);
-            else resolve();
-        }
-        requestAnimationFrame(step);
-    });
-
-    tip.style.opacity = '0';
-    fillEl.style.opacity = '1';
-
-    await new Promise(r => setTimeout(r, 800));
-
-    strokeEl.style.transition = 'opacity 1s ease';
-    strokeEl.style.opacity = '0';
-    document.getElementById('sub-message').style.opacity = '1';
-
-    await new Promise(r => setTimeout(r, 1200));
-    const btn = document.getElementById('btn-bloom');
-    btn.style.transition = 'opacity 1s ease';
-    btn.style.opacity = '1';
-}
-
-// =============================================
-// PARTICLE SYSTEM
-// =============================================
-class ParticleSystem {
-    constructor() {
-        this.canvas = document.getElementById('particles-canvas');
-        this.ctx = this.canvas.getContext('2d');
-        this.particles = [];
-        this.mouseX = window.innerWidth / 2;
-        this.mouseY = window.innerHeight / 2;
-        this.resize();
-        window.addEventListener('resize', () => this.resize());
-    }
-
-    resize() {
-        this.canvas.width = window.innerWidth;
-        this.canvas.height = window.innerHeight;
-    }
-
-    create() {
-        this.particles = [];
-        for (let i = 0; i < CONFIG.PARTICLE_COUNT; i++) {
-            this.particles.push(this._newParticle());
-        }
-    }
-
-    _newParticle(forceNew = false) {
-        const cx = window.innerWidth / 2;
-        const cy = window.innerHeight / 2;
-        const spread = forceNew ? 300 : Math.random() * 300;
-        const angle = Math.random() * Math.PI * 2;
-        return {
-            x: cx + Math.cos(angle) * spread * (0.3 + Math.random() * 0.7),
-            y: cy + Math.sin(angle) * spread * (0.3 + Math.random() * 0.7),
-            size: Math.random() * 2 + 0.5,
-            opacity: 0,
-            maxOpacity: Math.random() * 0.6 + 0.1,
-            vx: (Math.random() - 0.5) * 0.3,
-            vy: -Math.random() * 0.4 - 0.1,
-            life: 0,
-            maxLife: Math.random() * 200 + 100,
-        };
-    }
-
-    setMouse(x, y) {
-        this.mouseX = x;
-        this.mouseY = y;
-    }
-
-    animate() {
-        this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
-        const cx = window.innerWidth / 2;
-        const cy = window.innerHeight / 2;
-        const dx = (this.mouseX - cx) / cx;
-        const dy = (this.mouseY - cy) / cy;
-
-        this.particles.forEach((p, i) => {
-            p.x += p.vx + dx * 0.2;
-            p.y += p.vy + dy * 0.2;
-            p.life++;
-
-            const half = p.maxLife * 0.5;
-            if (p.life < half) p.opacity = (p.life / half) * p.maxOpacity;
-            else p.opacity = ((p.maxLife - p.life) / half) * p.maxOpacity;
-
-            if (p.life >= p.maxLife) {
-                this.particles[i] = this._newParticle(true);
-                return;
-            }
-
-            this.ctx.beginPath();
-            this.ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-            this.ctx.fillStyle = `rgba(255,182,193,${p.opacity})`;
-            this.ctx.fill();
-        });
-        state.animRaf = requestAnimationFrame(() => this.animate());
-    }
-
-    destroy() {
-        if (state.animRaf) cancelAnimationFrame(state.animRaf);
-        this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
-        this.particles = [];
-    }
-}
-
-// =============================================
-// INTERACTION
-// =============================================
-function setupInteraction(particles) {
-    const wrap = document.getElementById('dahlia-wrap');
-
-    function handleMove(x, y) {
-        particles.setMouse(x, y);
-        if (state.phase !== 'COMPLETE') return;
-        const cx = window.innerWidth / 2;
-        const cy = window.innerHeight / 2;
-        const px = (x - cx) / cx * -8;
-        const py = (y - cy) / cy * -8;
-        wrap.style.transform = `translate(${px}px, ${py}px)`;
-    }
-
-    window.addEventListener('mousemove', e => handleMove(e.clientX, e.clientY));
-    window.addEventListener('touchmove', e => {
-        if (e.touches[0]) handleMove(e.touches[0].clientX, e.touches[0].clientY);
-    }, { passive: true });
-}
-
-// =============================================
-// EXPERIENCE CONTROLLER
-// =============================================
-async function startExperience(particles) {
-    state.phase = 'INTRO';
-
-    // Dismiss intro
-    await new Promise(r => setTimeout(r, 1800));
-    const intro = document.getElementById('intro');
-    intro.style.opacity = '0';
-    await new Promise(r => setTimeout(r, 1500));
-    intro.style.display = 'none';
-
-    // Build geometry
-    buildDahliaGeometry();
-
-    // GROWING phase — draw petals
-    state.phase = 'GROWING';
-    await drawAllPetals();
-
-    // COLORING phase
-    state.phase = 'COLORING';
-    await colorFlower();
-
-    // GLOWING phase
-    state.phase = 'GLOWING';
-    illuminate();
-    particles.create();
-    particles.animate();
-    await new Promise(r => setTimeout(r, 800));
-
-    // MESSAGE phase
-    state.phase = 'MESSAGE';
-    await animateText();
-
-    state.phase = 'COMPLETE';
-}
-
-async function resetExperience(particles) {
-    state.phase = 'LOADING';
-
-    // Hide elements
-    document.getElementById('text-section').style.opacity = '0';
-    document.getElementById('sub-message').style.opacity = '0';
-    document.getElementById('msg-fill').style.opacity = '0';
-    document.getElementById('btn-bloom').style.opacity = '0';
-    document.getElementById('glow-halo').style.opacity = '0';
-    document.getElementById('dahlia-wrap').style.transform = '';
-
-    particles.destroy();
-
-    await new Promise(r => setTimeout(r, 500));
-
-    // Rebuild and restart
-    buildDahliaGeometry();
-    state.phase = 'GROWING';
-    await drawAllPetals();
-
-    state.phase = 'COLORING';
-    await colorFlower();
-
-    state.phase = 'GLOWING';
-    illuminate();
-    particles.create();
-    particles.animate();
-
-    await new Promise(r => setTimeout(r, 800));
-    state.phase = 'MESSAGE';
-    await animateText();
-    state.phase = 'COMPLETE';
-}
-
-// =============================================
-// INIT
-// =============================================
-document.addEventListener('DOMContentLoaded', () => {
-    const particles = new ParticleSystem();
-    setupInteraction(particles);
-
-    document.getElementById('btn-bloom').addEventListener('click', () => {
-        if (state.phase === 'COMPLETE') resetExperience(particles);
-    });
-
-    startExperience(particles);
-});
-</script>
+  <script src="data/character.js"></script>
+  <script src="data/talents.js"></script>
+  <script src="data/constellations.js"></script>
+  <script src="data/weapons.js"></script>
+  <script src="data/artifacts.js"></script>
+  <script src="data/gallery.js"></script>
+  <script src="data/quotes.js"></script>
+  <script src="script.js"></script>
 </body>
 </html>

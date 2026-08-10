@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 1200">
+  <defs>
+    <linearGradient id="glow" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#300"/>
+      <stop offset="100%" stop-color="#7b0000"/>
+    </linearGradient>
+    <radialGradient id="flare" cx="50%" cy="20%" r="60%">
+      <stop offset="0%" stop-color="#ff4f4f" stop-opacity="0.85"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="900" height="1200" fill="#050406"/>
+  <circle cx="450" cy="380" r="320" fill="url(#flare)"/>
+  <path d="M250,980 C260,760 400,520 540,520 C680,520 750,760 760,980" fill="none" stroke="url(#glow)" stroke-width="30" stroke-linecap="round"/>
+  <path d="M230,900 C300,760 380,600 450,560 520,520 600,620 670,780 720,900" fill="none" stroke="#b82424" stroke-width="20" stroke-linecap="round" opacity="0.7"/>
+  <text x="50%" y="1120" text-anchor="middle" fill="#f0e4da" font-family="Inter, sans-serif" font-size="60" letter-spacing="8">ARLECCHINO</text>
+</svg>
