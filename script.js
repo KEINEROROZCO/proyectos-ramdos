@@ -1,112 +1,85 @@
 document.addEventListener('DOMContentLoaded', () => {
-    createStars();
-    createParticles();
+    // Generar la primera flor en el centro rápidamente
+    spawnSVGflower(50, 50, 0);
     
-    // Create Dahlias periodically
-    setInterval(spawnDahlia, 3000);
-    // Initial spawns
-    for(let i=0; i<2; i++) {
-        setTimeout(spawnDahlia, i * 500);
-    }
+    // Luego generar más flores alrededor
+    setInterval(() => {
+        const x = Math.random() * 80 + 10;
+        const y = Math.random() * 80 + 10;
+        spawnSVGflower(x, y, 0);
+    }, 4000);
 });
 
-function createStars() {
-    const starsContainer = document.getElementById('stars');
-    const numStars = 50; // Optimized for mobile
-    
-    for (let i = 0; i < numStars; i++) {
-        const star = document.createElement('div');
-        star.classList.add('star');
-        
-        // Random position
-        const x = Math.random() * 100;
-        const y = Math.random() * 100;
-        
-        // Random size and opacity
-        const size = Math.random() * 3;
-        const duration = Math.random() * 3 + 1;
-        
-        star.style.left = `${x}%`;
-        star.style.top = `${y}%`;
-        star.style.width = `${size}px`;
-        star.style.height = `${size}px`;
-        star.style.animationDuration = `${duration}s`;
-        
-        starsContainer.appendChild(star);
-    }
-}
-
-function createParticles() {
+function spawnSVGflower(xPercent, yPercent, initialDelay) {
     const container = document.getElementById('container');
-    const numParticles = 10; // Optimized for mobile
     
-    for(let i = 0; i < numParticles; i++) {
-        const particle = document.createElement('div');
-        particle.classList.add('particle');
-        
-        const x = Math.random() * 100;
-        const y = Math.random() * 100;
-        const delay = Math.random() * 5;
-        
-        particle.style.left = `${x}%`;
-        particle.style.top = `${y}%`;
-        particle.style.animationDelay = `${delay}s`;
-        
-        container.appendChild(particle);
-    }
-}
-
-function spawnDahlia() {
-    const container = document.getElementById('container');
-    const dahlia = document.createElement('div');
-    dahlia.classList.add('dahlia');
+    // Crear el elemento SVG
+    const svgNS = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(svgNS, "svg");
+    svg.setAttribute("class", "svg-flower");
+    // viewBox suficientemente grande
+    svg.setAttribute("viewBox", "-150 -150 300 300");
     
-    // Randomize position and animation properties
-    const x = Math.random() * 80 + 10; // 10% to 90%
-    const y = Math.random() * 80 + 10;
-    const duration = Math.random() * 8 + 10; // 10s to 18s
+    svg.style.left = `${xPercent}%`;
+    svg.style.top = `${yPercent}%`;
     
-    dahlia.style.setProperty('--x', `${x}%`);
-    dahlia.style.setProperty('--y', `${y}%`);
-    dahlia.style.setProperty('--duration', `${duration}s`);
-    
-    // Dahlia colors
+    // Colores de "lápiz" o neón brillante
     const palettes = [
-        { c1: '#ff007f', c2: '#ffb6c1' }, // Pink
-        { c1: '#8a2be2', c2: '#da70d6' }, // Purple
-        { c1: '#ff4500', c2: '#ff8c00' }, // Orange/Red
-        { c1: '#dc143c', c2: '#ff69b4' }  // Crimson
+        '#ffb6c1', // Rosa claro
+        '#ff69b4', // Hot pink
+        '#dda0dd', // Plum
+        '#f0e68c', // Khaki/Dorado
+        '#ffffff'  // Blanco puro
     ];
-    const palette = palettes[Math.floor(Math.random() * palettes.length)];
+    const pencilColor = palettes[Math.floor(Math.random() * palettes.length)];
     
-    // Generate petals using golden angle
-    const numPetals = 35; // Optimized for mobile
+    const numPetals = 60; // Cantidad de trazos
     const goldenAngle = 137.5;
     
     for (let i = 0; i < numPetals; i++) {
-        const petal = document.createElement('div');
-        petal.classList.add('petal');
-        
+        const path = document.createElementNS(svgNS, "path");
         const angle = i * goldenAngle;
-        const radius = Math.sqrt(i) * 6; // Spread out
+        // El radio va creciendo para formar las capas de la dalia
+        const r = 20 + (i * 2); 
         
-        // Calculate scale (smaller in the center, larger outside)
-        const scale = 0.2 + (i / numPetals) * 0.8;
+        // Curva bezier para simular el trazo de un pétalo
+        // M: inicio (centro), C: curva de ida y vuelta
+        // Usamos variables matemáticas para curvarlo
+        const cx1 = 15;
+        const cy1 = -r * 0.4;
+        const cx2 = 20;
+        const cy2 = -r * 0.8;
         
-        petal.style.transform = `rotateZ(${angle}deg) translateY(${-radius}px) scale(${scale}) rotateX(${20 + (i/numPetals)*30}deg)`;
-        petal.style.setProperty('--color1', palette.c1);
-        petal.style.setProperty('--color2', palette.c2);
-        petal.style.zIndex = numPetals - i; // Center petals on top
+        const d = `M 0 0 C ${cx1} ${cy1}, ${cx2} ${cy2}, 0 ${-r} C ${-cx2} ${cy2}, ${-cx1} ${cy1}, 0 0`;
         
-        dahlia.appendChild(petal);
+        path.setAttribute("d", d);
+        path.setAttribute("class", "pencil-petal");
+        path.style.setProperty('--pencil-color', pencilColor);
+        
+        // Rotamos el pétalo
+        path.setAttribute("transform", `rotate(${angle})`);
+        
+        // Configuramos la animación en base a la longitud del trazo
+        // Como no podemos obtener getTotalLength() antes de agregarlo al DOM,
+        // lo aproximamos matemáticamente o lo calculamos tras montarlo.
+        // Aproximación del largo del pétalo (es ida y vuelta más curvas, aprox 2.5 * r)
+        const pathLength = r * 2.5; 
+        
+        path.style.setProperty('--path-length', pathLength);
+        
+        // El retraso hace que se dibuje desde el centro hacia afuera, como un espiral
+        const delay = initialDelay + (i * 0.05); // 50ms entre cada pétalo
+        path.style.setProperty('--delay', `${delay}s`);
+        
+        svg.appendChild(path);
     }
     
-    container.appendChild(dahlia);
+    container.appendChild(svg);
     
-    // Remove after animation completes to avoid memory leak
+    // Eliminar la flor después de mucho tiempo para no trabar el celular
     setTimeout(() => {
-        if(dahlia.parentNode) {
-            dahlia.remove();
+        if(svg.parentNode) {
+            svg.remove();
         }
-    }, duration * 1000);
+    }, 20000); // 20 segundos de vida
 }
